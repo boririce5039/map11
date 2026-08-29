@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="1차시 전개 활동 2~3 · 그룹별 난이도 가변형 우리 동네 지도 탐색 웹앱">
+<style>html{color-scheme:light dark}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>우리 동네 지도 탐색</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+:root{
+  --paper:#E7EBE4; --card:#FFFFFF; --card-2:#F1F5EE; --sunk:#DDE3D9;
+  --ink:#18231D; --ink-soft:#56655D; --line:#C8D1C5;
+  --land:#DCE4D5; --land-2:#CEDAC6; --bldg:#C3D0BC; --park:#C2DCB9;
+  --water:#AECDD6; --road:#FAFBF7; --road-line:#E1E7DB;
+  --accent:#24697A; --pin:#BF3F2A; --pin-idle:#66776E;
+  --ok:#3B7A4D; --warn:#B07C10;
+  --ga:#24697A; --na:#A9720C; --da:#77486F;
+  --shadow:0 2px 0 rgba(24,35,29,.06), 0 10px 24px -14px rgba(24,35,29,.5);
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#101617; --card:#1A2224; --card-2:#212B2D; --sunk:#0C1112;
+    --ink:#E9EFEA; --ink-soft:#9CB0A7; --line:#32403E;
+    --land:#232E2B; --land-2:#2B3733; --bldg:#33403B; --park:#2A3F30;
+    --water:#1D3A44; --road:#3C4846; --road-line:#4C5856;
+    --accent:#6FC0CE; --pin:#F0785E; --pin-idle:#7E918A;
+    --ok:#79C68F; --warn:#E4B457;
+    --ga:#6FC0CE; --na:#E4B457; --da:#C79BC1;
+    --shadow:0 2px 0 rgba(0,0,0,.2), 0 10px 24px -14px rgba(0,0,0,.9);
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#101617; --card:#1A2224; --card-2:#212B2D; --sunk:#0C1112;
+  --ink:#E9EFEA; --ink-soft:#9CB0A7; --line:#32403E;
+  --land:#232E2B; --land-2:#2B3733; --bldg:#33403B; --park:#2A3F30;
+  --water:#1D3A44; --road:#3C4846; --road-line:#4C5856;
+  --accent:#6FC0CE; --pin:#F0785E; --pin-idle:#7E918A;
+  --ok:#79C68F; --warn:#E4B457;
+  --ga:#6FC0CE; --na:#E4B457; --da:#C79BC1;
+  --shadow:0 2px 0 rgba(0,0,0,.2), 0 10px 24px -14px rgba(0,0,0,.9);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  font-size:15px; line-height:1.6; -webkit-text-size-adjust:100%;
+}
+h1,h2,h3,.display{font-family:"Jua","Gowun Dodum",system-ui,sans-serif; font-weight:400; text-wrap:balance; margin:0}
+.ui{font-family:"IBM Plex Sans KR","Gowun Dodum",system-ui,sans-serif}
+button{font-family:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px; border-radius:6px}
+
+.app{display:flex; flex-direction:column; min-height:100dvh}
+
+/* ── header ─────────────────────────────── */
+.top{
+  display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; justify-content:space-between;
+  padding:12px 16px; background:var(--card); border-bottom:1px solid var(--line);
+}
+.brand{display:flex; gap:11px; align-items:center; min-width:0}
+.mark{width:38px; height:38px; flex:none; border-radius:11px; background:var(--accent); display:grid; place-items:center; color:var(--card)}
+.mark svg{width:22px; height:22px}
+.brand h1{font-size:20px; letter-spacing:-.01em}
+.brand p{margin:1px 0 0; font-size:12px; color:var(--ink-soft); font-family:"IBM Plex Sans KR",sans-serif}
+.switches{display:flex; flex-wrap:wrap; gap:10px}
+.seg{display:flex; gap:4px; padding:4px; background:var(--sunk); border-radius:12px}
+.seg button{
+  border:0; background:transparent; padding:7px 13px; border-radius:9px; cursor:pointer;
+  font-family:"IBM Plex Sans KR",sans-serif; font-size:13.5px; font-weight:600; color:var(--ink-soft);
+  display:flex; flex-direction:column; align-items:center; line-height:1.25; gap:1px;
+}
+.seg button em{font-style:normal; font-size:10.5px; font-weight:400; opacity:.8}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-selected="true"]{background:var(--card); color:var(--ink); box-shadow:var(--shadow)}
+#groupSeg button[aria-selected="true"][data-group="ga"]{color:var(--ga); box-shadow:inset 0 -3px 0 var(--ga), var(--shadow)}
+#groupSeg button[aria-selected="true"][data-group="na"]{color:var(--na); box-shadow:inset 0 -3px 0 var(--na), var(--shadow)}
+#groupSeg button[aria-selected="true"][data-group="da"]{color:var(--da); box-shadow:inset 0 -3px 0 var(--da), var(--shadow)}
+
+/* ── main ───────────────────────────────── */
+.main{flex:1; display:grid; grid-template-columns:minmax(0,1fr) 400px; gap:14px; padding:14px; min-height:0}
+@media (max-width:940px){ .main{grid-template-columns:minmax(0,1fr)} }
+
+.stage{
+  position:relative; border-radius:var(--r); overflow:hidden; background:var(--land);
+  border:1px solid var(--line); box-shadow:var(--shadow); min-height:56dvh; touch-action:none;
+}
+@media (max-width:940px){ .stage{min-height:46dvh} }
+#map{position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab}
+#map.dragging{cursor:grabbing}
+.mapctl{position:absolute; right:12px; bottom:12px; display:flex; flex-direction:column; gap:7px}
+.mapctl button{
+  min-width:46px; height:46px; padding:0 12px; border-radius:12px; cursor:pointer;
+  border:1px solid var(--line); background:var(--card); color:var(--ink);
+  font-family:"IBM Plex Sans KR",sans-serif; font-weight:600; font-size:19px; box-shadow:var(--shadow);
+}
+.mapctl button.wide{font-size:13.5px}
+.mapctl button:active{transform:translateY(1px)}
+.stage-hint{
+  position:absolute; left:12px; top:12px; background:var(--card); border:1px solid var(--line);
+  padding:6px 12px; border-radius:999px; font-size:12.5px; color:var(--ink-soft);
+  font-family:"IBM Plex Sans KR",sans-serif; box-shadow:var(--shadow); pointer-events:none;
+}
+.redirect{
+  position:absolute; inset:0; display:grid; place-items:center; background:color-mix(in srgb, var(--da) 82%, #000 6%);
+  color:#fff; font-family:"Jua",sans-serif; font-size:clamp(22px,4.4vw,40px); text-align:center; padding:20px;
+  z-index:5; animation:fadein .18s ease-out;
+}
+.redirect[hidden]{display:none}
+.redirect small{display:block; font-family:"IBM Plex Sans KR",sans-serif; font-size:14px; opacity:.9; margin-top:10px; font-weight:400}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+
+/* map svg pieces */
+.rd{fill:var(--road); stroke:var(--road-line); stroke-width:2}
+.blk{fill:var(--land-2)}
+.bld{fill:var(--bldg)}
+.rdlabel{fill:var(--ink-soft); font-family:"IBM Plex Sans KR",sans-serif; font-size:15px; opacity:.75}
+.pin{cursor:pointer}
+.pin .head{fill:var(--pin-idle); stroke:var(--card); stroke-width:3}
+.pin .tail{fill:var(--pin-idle)}
+.pin .ico{stroke:#fff; fill:none; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round}
+.pin .lbl{fill:var(--card); stroke:var(--line); stroke-width:1.5}
+.pin .txt{fill:var(--ink); font-family:"IBM Plex Sans KR",sans-serif; font-size:15px; font-weight:600; text-anchor:middle}
+.pin .ring{fill:none; stroke:var(--pin); stroke-width:3; opacity:0}
+.pin:hover .head{stroke-width:4}
+.pin.dim{opacity:.3}
+.pin.target .head,.pin.target .tail{fill:var(--warn)}
+.pin.found .head,.pin.found .tail{fill:var(--pin)}
+.pin.found .ring{opacity:1; animation:ping 1.5s ease-out infinite; transform-box:fill-box; transform-origin:center}
+@keyframes ping{0%{transform:scale(1);opacity:.85} 70%{transform:scale(2.1);opacity:0} 100%{opacity:0}}
+.pin.bump{animation:bump .5s cubic-bezier(.3,1.6,.5,1); transform-box:fill-box; transform-origin:bottom center}
+
+/* ── rail ───────────────────────────────── */
+.rail{display:flex; flex-direction:column; gap:12px; min-height:0; overflow-y:auto; padding-right:2px}
+.panel{display:flex; flex-direction:column; gap:12px}
+.panel[hidden]{display:none}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; box-shadow:var(--shadow)}
+.card.tint{background:var(--card-2)}
+.eyebrow{
+  font-family:"IBM Plex Sans KR",sans-serif; font-size:11px; font-weight:700; letter-spacing:.13em;
+  text-transform:uppercase; color:var(--gcol,var(--accent)); margin:0 0 6px;
+}
+.card h2{font-size:18px; margin-bottom:4px}
+.card h3{font-size:15.5px}
+.card p{margin:6px 0 0; font-size:13.5px; color:var(--ink-soft)}
+.card p.lead{color:var(--ink); font-size:14.5px}
+.row{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+.btn{
+  border:1px solid var(--line); background:var(--card-2); color:var(--ink); cursor:pointer;
+  padding:10px 15px; border-radius:11px; font-family:"IBM Plex Sans KR",sans-serif; font-weight:600; font-size:14px;
+}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--gcol,var(--accent)); border-color:transparent; color:var(--card)}
+:root[data-theme="dark"] .btn.primary,:root:not([data-theme="light"]) .btn.primary{color:var(--sunk)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.45; cursor:not-allowed}
+.btn.big{font-size:16px; padding:13px 18px}
+input[type=text]{
+  flex:1; min-width:0; padding:12px 14px; border-radius:11px; border:1.5px solid var(--line);
+  background:var(--card-2); color:var(--ink); font-family:"IBM Plex Sans KR",sans-serif; font-size:16px;
+}
+input[type=text]:focus{border-color:var(--gcol,var(--accent)); outline:none}
+.mini{font-size:12px; color:var(--ink-soft); font-family:"IBM Plex Sans KR",sans-serif}
+.tags{display:flex; gap:6px; flex-wrap:wrap}
+.tag{
+  font-family:"IBM Plex Sans KR",sans-serif; font-size:12px; font-weight:600; padding:4px 10px;
+  border-radius:999px; background:var(--card-2); border:1px solid var(--line); color:var(--ink-soft);
+}
+.tag.on{background:var(--gcol,var(--accent)); color:var(--card); border-color:transparent}
+
+/* 가 그룹 */
+.wait{display:flex; align-items:center; gap:9px}
+.dot{width:11px; height:11px; border-radius:50%; background:var(--ga); flex:none; animation:breathe 2.6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.25; transform:scale(.8)} 50%{opacity:1; transform:scale(1.15)}}
+.photo{display:flex; gap:12px; align-items:center; padding:11px; border-radius:12px; background:var(--card-2); border:1px dashed var(--line)}
+.photo .frame{width:78px; height:78px; flex:none; border-radius:10px; background:var(--park); display:grid; place-items:center; border:1px solid var(--line)}
+.photo .frame svg{width:42px; height:42px; stroke:var(--accent); fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+.photo b{font-family:"Jua",sans-serif; font-weight:400; font-size:17px; display:block}
+.speech{background:var(--card-2); border-left:4px solid var(--ga); padding:10px 13px; border-radius:0 10px 10px 0; font-size:15px}
+
+/* 나 그룹 */
+.wordcard{display:flex; gap:8px; justify-content:center; padding:6px 0}
+.syl{
+  width:62px; height:66px; border-radius:12px; border:2px dashed var(--line); background:var(--card-2);
+  display:grid; place-items:center; font-family:"Jua",sans-serif; font-size:30px; color:var(--ink-soft);
+}
+.syl.done{border-style:solid; border-color:var(--na); background:color-mix(in srgb,var(--na) 14%, var(--card)); color:var(--ink)}
+.syl.next{border-color:var(--na); animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)}}
+.kbd{display:grid; grid-template-columns:repeat(5,1fr); gap:6px}
+.key{
+  aspect-ratio:1/1; border-radius:10px; border:1px solid var(--line); background:var(--card-2); cursor:pointer;
+  font-family:"Jua",sans-serif; font-size:22px; color:var(--ink); display:grid; place-items:center;
+}
+.key:hover{background:var(--sunk)}
+.key.hint{background:var(--na); color:var(--card); border-color:transparent; animation:glow 1.5s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--na) 55%, transparent)} 50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--na) 0%, transparent)}}
+.key.shake{animation:shake .32s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.steps{display:flex; gap:6px}
+.step{flex:1; height:8px; border-radius:99px; background:var(--sunk)}
+.step.on{background:var(--na)}
+.reps{display:flex; gap:7px; align-items:center}
+.rep{width:16px; height:16px; border-radius:50%; border:2px solid var(--na); opacity:.4}
+.rep.on{background:var(--na); opacity:1}
+.bigq{font-family:"Jua",sans-serif; font-size:23px; line-height:1.35; text-align:center; padding:6px 0}
+
+/* 다 그룹 */
+.mic{
+  width:100%; aspect-ratio:1.6/1; max-height:210px; border-radius:20px; border:0; cursor:pointer;
+  background:var(--da); color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  font-family:"Jua",sans-serif; font-size:24px; box-shadow:var(--shadow); position:relative; overflow:hidden;
+}
+.mic svg{width:56px; height:56px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.mic:disabled{background:var(--ink-soft); cursor:wait}
+.mic.listening{animation:micpulse 1.1s ease-in-out infinite}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--da) 55%, transparent)} 50%{box-shadow:0 0 0 16px color-mix(in srgb,var(--da) 0%, transparent)}}
+.lock{position:absolute; inset:auto 0 0 0; height:6px; background:#fff; opacity:.85; transform-origin:left; transform:scaleX(0)}
+.lock.run{animation:lockbar 1s linear forwards}
+@keyframes lockbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.pace{display:flex; gap:8px}
+.pace button{flex:1; padding:14px 0; font-family:"Jua",sans-serif; font-size:20px; border-radius:12px; border:1px solid var(--line); background:var(--card-2); cursor:pointer}
+.pace button.lit{background:var(--da); color:#fff; border-color:transparent}
+.result{font-family:"Jua",sans-serif; font-size:22px; text-align:center; padding:10px; border-radius:12px; background:var(--card-2); border:1px solid var(--line)}
+
+/* ── cue bar ────────────────────────────── */
+.cue{
+  display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+  padding:11px 16px; background:var(--card); border-top:1px solid var(--line);
+}
+.cue .who{
+  font-family:"IBM Plex Sans KR",sans-serif; font-size:11px; font-weight:700; letter-spacing:.1em;
+  padding:5px 11px; border-radius:999px; color:var(--card); background:var(--gcol,var(--accent)); flex:none;
+}
+:root[data-theme="dark"] .cue .who,:root:not([data-theme="light"]) .cue .who{color:var(--sunk)}
+.cue .say{font-family:"Jua",sans-serif; font-size:clamp(16px,2.1vw,21px); flex:1; min-width:220px; line-height:1.35}
+.cue .note{font-family:"IBM Plex Sans KR",sans-serif; font-size:12px; color:var(--ink-soft); border-left:1px solid var(--line); padding-left:14px}
+@media (max-width:640px){ .cue .note{border:0; padding-left:0} }
+
+/* praise */
+.praise{position:fixed; inset:0; display:grid; place-items:center; pointer-events:none; z-index:20}
+.praise[hidden]{display:none}
+.praise .bubble{
+  background:var(--card); border:3px solid var(--na); border-radius:26px; padding:22px 34px; text-align:center;
+  box-shadow:0 22px 44px -20px rgba(0,0,0,.55); animation:pop .45s cubic-bezier(.2,1.7,.5,1);
+}
+.praise .sticker{font-family:"Jua",sans-serif; font-size:15px; color:var(--na); letter-spacing:.05em}
+.praise .big{font-family:"Jua",sans-serif; font-size:32px; margin-top:4px}
+@keyframes pop{from{transform:scale(.5); opacity:0} to{transform:scale(1); opacity:1}}
+.conf{position:absolute; width:11px; height:11px; border-radius:3px; animation:fall 1.4s ease-in forwards}
+@keyframes fall{from{transform:translateY(-40px) rotate(0); opacity:1} to{transform:translateY(220px) rotate(320deg); opacity:0}}
+
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+}
+</style>
+
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.4 7-11a7 7 0 1 0-14 0c0 4.6 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></span>
+      <div>
+        <h1>우리 동네 지도 탐색</h1>
+        <p>1차시 전개 · 활동 2~3 · 그룹별 난이도 가변형</p>
+      </div>
+    </div>
+    <div class="switches">
+      <div class="seg" id="groupSeg" role="tablist" aria-label="학생 그룹">
+        <button role="tab" data-group="ga" aria-selected="true">가 그룹<em>독립 수행</em></button>
+        <button role="tab" data-group="na" aria-selected="false">나 그룹<em>시각·언어 촉구</em></button>
+        <button role="tab" data-group="da" aria-selected="false">다 그룹<em>신체·직접 촉구</em></button>
+      </div>
+      <div class="seg" id="actSeg" role="tablist" aria-label="활동 단계">
+        <button role="tab" data-act="2" aria-selected="true">활동 2<em>지도 살펴보기</em></button>
+        <button role="tab" data-act="3" aria-selected="false">활동 3<em>목적지 검색</em></button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="stage" id="stage">
+      <svg id="map" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid slice" role="img" aria-label="우리 동네 모형 지도">
+        <defs>
+          <symbol id="i-school" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-4 7 4v11M9.5 21v-4.5h5V21M12 3v3"/></symbol>
+          <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 11 12 4.5 20.5 11M6 9.6V20.5h12V9.6M10 20.5V15h4v5.5"/></symbol>
+          <symbol id="i-library" viewBox="0 0 24 24"><path d="M12 6.5C10.5 5 8.4 4.4 4.5 4.4v13C8.4 17.4 10.5 18 12 19.5M12 6.5c1.5-1.5 3.6-2.1 7.5-2.1v13c-3.9 0-6 .6-7.5 2.1M12 6.5v13"/></symbol>
+          <symbol id="i-bus" viewBox="0 0 24 24"><path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v10h-15V6A1.5 1.5 0 0 1 6 4.5zM4.5 10.5h15M9 4.5v6M15 4.5v6M4 16h16"/><circle cx="8.5" cy="18.6" r="1.5"/><circle cx="15.5" cy="18.6" r="1.5"/></symbol>
+          <symbol id="i-mart" viewBox="0 0 24 24"><path d="M2.8 4.2h2.4l2.7 10.2A1.8 1.8 0 0 0 9.6 15.8h8.2a1.8 1.8 0 0 0 1.8-1.4L21 7.6H6"/><circle cx="10" cy="19.4" r="1.4"/><circle cx="17.6" cy="19.4" r="1.4"/></symbol>
+          <symbol id="i-park" viewBox="0 0 24 24"><path d="M12 3.2 17.6 11h-3.2l3.6 5.4H6L9.6 11H6.4L12 3.2zM12 16.4V21"/></symbol>
+        </defs>
+
+        <g id="cam">
+          <rect x="-400" y="-300" width="1800" height="1300" fill="var(--land)"/>
+          <!-- 블록 -->
+          <rect class="blk" x="20" y="20" width="330" height="120" rx="10"/>
+          <rect class="blk" x="20" y="190" width="330" height="145" rx="10"/>
+          <rect class="blk" x="20" y="395" width="330" height="145" rx="10"/>
+          <rect class="blk" x="405" y="20" width="290" height="120" rx="10"/>
+          <rect class="blk" x="405" y="190" width="290" height="145" rx="10"/>
+          <rect class="blk" x="405" y="395" width="290" height="145" rx="10"/>
+          <rect class="blk" x="745" y="395" width="235" height="145" rx="10"/>
+          <!-- 공원 -->
+          <rect x="745" y="20" width="240" height="315" rx="24" fill="var(--park)"/>
+          <!-- 건물 텍스처 -->
+          <g class="bld">
+            <rect x="45" y="45" width="60" height="66" rx="5"/><rect x="120" y="55" width="46" height="56" rx="5"/>
+            <rect x="185" y="42" width="72" height="70" rx="5"/><rect x="272" y="58" width="54" height="54" rx="5"/>
+            <rect x="46" y="415" width="52" height="52" rx="5"/><rect x="240" y="418" width="80" height="60" rx="5"/>
+            <rect x="430" y="45" width="70" height="64" rx="5"/><rect x="520" y="52" width="48" height="58" rx="5"/>
+            <rect x="432" y="420" width="60" height="60" rx="5"/><rect x="618" y="410" width="60" height="72" rx="5"/>
+            <rect x="768" y="415" width="86" height="66" rx="5"/><rect x="878" y="425" width="72" height="56" rx="5"/>
+            <rect x="60" y="210" width="70" height="60" rx="5"/>
+          </g>
+          <circle cx="800" cy="90" r="26" fill="var(--land-2)" opacity=".8"/>
+          <circle cx="870" cy="130" r="34" fill="var(--land-2)" opacity=".8"/>
+          <circle cx="930" cy="80" r="22" fill="var(--land-2)" opacity=".8"/>
+          <circle cx="790" cy="270" r="30" fill="var(--land-2)" opacity=".8"/>
+          <!-- 도로 -->
+          <rect class="rd" x="-400" y="340" width="1800" height="52"/>
+          <rect class="rd" x="-400" y="145" width="1800" height="34"/>
+          <rect class="rd" x="-400" y="545" width="1800" height="34"/>
+          <rect class="rd" x="355" y="-300" width="42" height="1300"/>
+          <rect class="rd" x="700" y="-300" width="38" height="1300"/>
+          <!-- 중앙선 -->
+          <line x1="-400" y1="366" x2="1400" y2="366" stroke="var(--road-line)" stroke-width="3" stroke-dasharray="22 18"/>
+          <!-- 하천 -->
+          <path d="M-400 640 C 150 606 340 700 560 660 C 730 626 870 692 1400 652 L1400 1000 L-400 1000 Z" fill="var(--water)"/>
+          <rect class="rd" x="355" y="600" width="42" height="90"/>
+          <text class="rdlabel" x="60" y="372">큰길</text>
+          <text class="rdlabel" x="366" y="640" transform="rotate(-90 366 640)">다리</text>
+          <text class="rdlabel" x="820" y="690">○○천</text>
+          <text class="rdlabel" x="770" y="320">공원 산책로</text>
+          <g id="pins"></g>
+        </g>
+      </svg>
+      <div class="stage-hint" id="stageHint">지도를 손가락으로 끌어 보세요</div>
+      <div class="mapctl">
+        <button id="zin" aria-label="지도 확대">＋</button>
+        <button id="zout" aria-label="지도 축소">－</button>
+        <button id="reset" class="wide">현위치</button>
+      </div>
+      <div class="redirect" id="redirect" hidden>지금은 지도 보는 시간이야<small>다 그룹 · 언어적 재지시 자동 출력</small></div>
+    </section>
+
+    <aside class="rail" id="rail">
+
+      <!-- ═══ 가 그룹 · 활동 2 ═══ -->
+      <div class="panel" id="p-ga-2" hidden>
+        <div class="card">
+          <p class="eyebrow">가 그룹 · 활동 2</p>
+          <h2>학교 주변 건물 이름 찾기</h2>
+          <p class="lead">위치 중심 버튼을 누른 뒤, 지도의 핀을 눌러 건물 이름을 확인해요.</p>
+          <div class="row" style="margin-top:12px">
+            <button class="btn primary" id="gaCenter">위치 중심(학교)</button>
+            <button class="btn" id="gaNext">다음 장소 보기</button>
+          </div>
+        </div>
+        <div class="card tint" id="gaInfo">
+          <h3 id="gaName">핀을 눌러 주세요</h3>
+          <p id="gaNear">학교, 집, 도서관, 정류장, 마트, 공원 중 하나를 눌러 보세요.</p>
+        </div>
+        <div class="card">
+          <p class="eyebrow">읽기 역할</p>
+          <h3>장소 설명을 소리 내어 읽기</h3>
+          <div class="speech" id="gaRead" style="margin-top:10px">먼저 지도에서 장소를 하나 골라 주세요.</div>
+        </div>
+        <div class="card tint">
+          <div class="wait"><span class="dot"></span><b class="ui">대기 모드</b></div>
+          <p>시간 제한 없음 · 스스로 찾을 때까지 재촉하지 않고 기다립니다.</p>
+        </div>
+      </div>
+
+      <!-- ═══ 가 그룹 · 활동 3 ═══ -->
+      <div class="panel" id="p-ga-3" hidden>
+        <div class="card">
+          <p class="eyebrow">가 그룹 · 활동 3</p>
+          <h2>목적지 검색하기</h2>
+          <p class="lead">검색 방법을 스스로 고르고, 목적지를 입력해 지도에서 확인해요.</p>
+          <div class="tags" style="margin:11px 0">
+            <button class="tag on" id="gaModeText">텍스트 입력</button>
+            <button class="tag" id="gaModeVoice">음성 검색</button>
+          </div>
+          <div class="row">
+            <input type="text" id="gaInput" placeholder="예) 도서관" autocomplete="off" enterkeyhint="search">
+            <button class="btn primary" id="gaSearch">검색</button>
+          </div>
+          <p class="mini" style="margin-top:8px">학교 · 집 · 도서관 · 정류장 · 마트 · 공원</p>
+        </div>
+        <div class="card" id="gaPhotoCard" hidden>
+          <p class="eyebrow">인지 지원 · 장소 사진 카드</p>
+          <div class="photo">
+            <span class="frame"><svg id="gaPhotoIcon"><use href="#i-school"/></svg></span>
+            <div><b id="gaPhotoName">우리 학교</b><span class="mini" id="gaPhotoDesc">글자를 입력하면 사진 카드가 함께 떠요.</span></div>
+          </div>
+        </div>
+        <div class="card tint" id="gaTellCard" hidden>
+          <p class="eyebrow">짝에게 설명하기</p>
+          <div class="speech" id="gaTell"></div>
+        </div>
+      </div>
+
+      <!-- ═══ 나 그룹 · 활동 2 ═══ -->
+      <div class="panel" id="p-na-2" hidden>
+        <div class="card">
+          <p class="eyebrow">나 그룹 · 활동 2 · 반복 연습</p>
+          <div class="bigq">우리 학교 위치가<br>어디 있지?</div>
+          <div class="row" style="justify-content:center; margin-top:6px">
+            <div class="reps" id="naReps"><span class="rep"></span><span class="rep"></span><span class="rep"></span></div>
+            <span class="mini" id="naRepTxt">0 / 3회 반복</span>
+          </div>
+          <p style="text-align:center">지도에서 <b>학교 핀</b>을 눌러 주세요. 장기기억 형성을 위해 3회 반복합니다.</p>
+        </div>
+        <div class="card tint">
+          <p class="eyebrow">능동 참여 유도</p>
+          <h3>누가 가장 먼저 도서관을 찾아볼까?</h3>
+          <p id="naMissionTxt">지도에서 도서관 핀을 찾아 눌러 주세요.</p>
+          <div class="row" style="margin-top:10px"><button class="btn" id="naMissionHint">힌트 보기(도서관 위치)</button></div>
+        </div>
+      </div>
+
+      <!-- ═══ 나 그룹 · 활동 3 ═══ -->
+      <div class="panel" id="p-na-3" hidden>
+        <div class="card">
+          <p class="eyebrow">나 그룹 · 활동 3 · 글자 힌트 카드</p>
+          <h2 id="naWordTitle">낱말 카드: 도서관</h2>
+          <div class="wordcard" id="naWord"></div>
+          <div class="steps" id="naSteps"><span class="step"></span><span class="step"></span><span class="step"></span></div>
+          <p class="mini" style="margin-top:8px" id="naStepTxt">Step 1 · 첫 글자를 눌러요</p>
+        </div>
+        <div class="card">
+          <p class="eyebrow">가상 자판 · 일대일 매칭</p>
+          <div class="kbd" id="naKbd"></div>
+          <p class="mini" style="margin-top:9px">노란색으로 빛나는 글자와 힌트 카드가 일대일로 맞춰집니다.</p>
+        </div>
+        <div class="card tint">
+          <div class="row" style="justify-content:space-between">
+            <span class="ui" style="font-weight:600">낱말 <span id="naRound">1</span> / 3</span>
+            <button class="btn" id="naSkip">다음 낱말</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ 다 그룹 · 활동 2 ═══ -->
+      <div class="panel" id="p-da-2" hidden>
+        <div class="card">
+          <p class="eyebrow">다 그룹 · 활동 2 · 페이싱</p>
+          <h2 id="daMissionTitle">학교 핀을 손가락으로 짚어요</h2>
+          <p class="lead">먼저 “하나, 둘, 셋”을 천천히 세고 나서 지도를 짚습니다.</p>
+          <div class="pace" style="margin-top:12px">
+            <button id="pace1">하나</button><button id="pace2">둘</button><button id="pace3">셋</button>
+          </div>
+          <p class="mini" style="margin-top:9px" id="daPaceTxt">버튼을 순서대로 눌러 주세요. 셋까지 세면 지도 핀이 커집니다.</p>
+        </div>
+        <div class="card tint">
+          <p class="eyebrow">맥락 유지</p>
+          <h3>지도 밖 화면을 누르면 재지시</h3>
+          <p>지도 이외의 빈 곳을 터치하면 “지금은 지도 보는 시간이야” 안내가 자동으로 나오고 음성으로도 들려줍니다.</p>
+          <div class="row" style="margin-top:10px"><button class="btn" id="daRedirectTest">재지시 미리 듣기</button></div>
+        </div>
+        <div class="card">
+          <p class="eyebrow">신체적 촉구</p>
+          <p class="lead">교사가 손을 잡고 핀 위로 함께 이동한 뒤, 학생이 스스로 누르도록 손을 뗍니다.</p>
+        </div>
+      </div>
+
+      <!-- ═══ 다 그룹 · 활동 3 ═══ -->
+      <div class="panel" id="p-da-3" hidden>
+        <div class="card">
+          <p class="eyebrow">다 그룹 · 활동 3 · 음성 검색</p>
+          <h2 id="daTarget">“울산○○도서관”이라고 말해요</h2>
+          <button class="mic" id="mic">
+            <svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7"/></svg>
+            <span id="micLabel">눌러서 말하기</span>
+            <span class="lock" id="micLock"></span>
+          </button>
+          <p class="mini" style="margin-top:9px" id="micHint">버튼을 누른 뒤 1초 동안은 입력이 잠깁니다. 급하게 누르지 않도록 도와줍니다.</p>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" id="micSim">마이크 없이 “말했어요”</button>
+            <button class="btn" id="daNextWord">다른 장소</button>
+          </div>
+        </div>
+        <div class="card tint" id="daResultCard" hidden>
+          <p class="eyebrow">검색 결과</p>
+          <div class="result" id="daResult"></div>
+          <p class="lead" style="text-align:center; margin-top:10px" id="daTouch">이제 지도에서 빨간 핀을 직접 터치해요</p>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <footer class="cue" id="cue">
+    <span class="who" id="cueWho">가 그룹</span>
+    <span class="say" id="cueSay">학생이 스스로 찾을 때까지 충분히 기다려 주세요.</span>
+    <span class="note" id="cueNote">좌석: 마찰이 잦은 학생은 교실 양끝 분리 배치</span>
+  </footer>
+
+  <div class="praise" id="praise" hidden>
+    <div class="bubble">
+      <div class="sticker" id="praiseSticker">칭찬 스티커 +1</div>
+      <div class="big" id="praiseBig">잘했어요!</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ── 장소 데이터 ─────────────────────── */
+  var PLACES = [
+    {id:"school",  name:"우리 학교", icon:"i-school",  x:250, y:255,
+     alias:["학교","우리학교","울산학교","울산○○학교"],
+     desc:"우리가 공부하는 곳이에요. 큰길에서 위쪽으로 걸어가면 학교 정문이 나와요.",
+     near:["학교 앞 버스 정류장","횡단보도","문구점"]},
+    {id:"home",    name:"우리 집",  icon:"i-home",    x:150, y:470,
+     alias:["집","우리집","우리 집"],
+     desc:"내가 사는 곳이에요. 학교에서 큰길을 건너 아래쪽으로 내려가요.",
+     near:["놀이터","편의점"]},
+    {id:"library", name:"울산○○도서관", icon:"i-library", x:600, y:235,
+     alias:["도서관","울산도서관","울산○○도서관","울산 도서관"],
+     desc:"책을 빌려 읽는 곳이에요. 조용히 이야기하고 책은 제자리에 꽂아요.",
+     near:["책 반납함","주차장"]},
+    {id:"bus",     name:"버스 정류장", icon:"i-bus",   x:430, y:325,
+     alias:["정류장","버스","버스정류장","버스 정류장"],
+     desc:"버스를 기다리는 곳이에요. 큰길 옆 학교 앞에 있어요.",
+     near:["큰길","횡단보도","버스 노선표"]},
+    {id:"mart",    name:"동네 마트", icon:"i-mart",    x:545, y:480,
+     alias:["마트","동네마트","동네 마트","시장"],
+     desc:"먹을 것과 필요한 물건을 사는 곳이에요.",
+     near:["빵집","주차장"]},
+    {id:"park",    name:"동네 공원", icon:"i-park",    x:855, y:170,
+     alias:["공원","동네공원","동네 공원","놀이터"],
+     desc:"나무가 많고 넓은 곳이에요. 친구들과 산책해요.",
+     near:["미끄럼틀","벤치","화장실"]}
+  ];
+  var byId = {};
+  PLACES.forEach(function(p){ byId[p.id] = p; });
+
+  /* ── 지도 카메라 ─────────────────────── */
+  var svg = $("map"), cam = $("cam"), pinsG = $("pins"), stage = $("stage");
+  var C = {x:0, y:0, s:1};
+  var MINS = 0.75, MAXS = 2.8;
+
+  function applyCam(){
+    cam.setAttribute("transform", "translate(" + C.x.toFixed(2) + " " + C.y.toFixed(2) + ") scale(" + C.s.toFixed(4) + ")");
+    var k = 1 / C.s;
+    for (var i = 0; i < PLACES.length; i++){
+      var g = pinsG.children[i];
+      if (g) g.setAttribute("transform", "translate(" + PLACES[i].x + " " + PLACES[i].y + ") scale(" + k.toFixed(4) + ")");
+    }
+  }
+  function clampCam(){
+    var cx = (500 - C.x) / C.s, cy = (350 - C.y) / C.s;
+    cx = Math.max(40, Math.min(960, cx));
+    cy = Math.max(40, Math.min(660, cy));
+    C.x = 500 - cx * C.s; C.y = 350 - cy * C.s;
+  }
+  var tween = null;
+  function goTo(cx, cy, s, cb){
+    s = Math.max(MINS, Math.min(MAXS, s));
+    var from = {x:C.x, y:C.y, s:C.s};
+    var to = {x:500 - cx * s, y:350 - cy * s, s:s};
+    if (reduce){ C.x = to.x; C.y = to.y; C.s = to.s; clampCam(); applyCam(); if (cb) cb(); return; }
+    var t0 = performance.now(), dur = 520;
+    if (tween) cancelAnimationFrame(tween);
+    (function step(now){
+      var t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+      C.x = from.x + (to.x - from.x) * e;
+      C.y = from.y + (to.y - from.y) * e;
+      C.s = from.s + (to.s - from.s) * e;
+      applyCam();
+      if (t < 1) tween = requestAnimationFrame(step); else if (cb) cb();
+    })(performance.now());
+  }
+  function zoomBy(f){
+    var cx = (500 - C.x) / C.s, cy = (350 - C.y) / C.s;
+    goTo(cx, cy, C.s * f);
+  }
+  function unitsPerPx(){
+    var r = svg.getBoundingClientRect();
+    return 1 / Math.max(r.width / 1000, r.height / 700);
+  }
+
+  /* 드래그 / 핀치 */
+  var ptrs = {}, last = null, pinchD = 0, moved = 0;
+  svg.addEventListener("pointerdown", function(e){
+    ptrs[e.pointerId] = {x:e.clientX, y:e.clientY};
+    svg.setPointerCapture(e.pointerId);
+    var k = Object.keys(ptrs);
+    if (k.length === 1){ last = {x:e.clientX, y:e.clientY}; moved = 0; svg.classList.add("dragging"); }
+    else if (k.length === 2){ pinchD = dist(ptrs[k[0]], ptrs[k[1]]); }
+  });
+  svg.addEventListener("pointermove", function(e){
+    if (!ptrs[e.pointerId]) return;
+    ptrs[e.pointerId] = {x:e.clientX, y:e.clientY};
+    var k = Object.keys(ptrs);
+    if (k.length >= 2){
+      var d = dist(ptrs[k[0]], ptrs[k[1]]);
+      if (pinchD > 0){
+        var cx = (500 - C.x) / C.s, cy = (350 - C.y) / C.s;
+        C.s = Math.max(MINS, Math.min(MAXS, C.s * (d / pinchD)));
+        C.x = 500 - cx * C.s; C.y = 350 - cy * C.s;
+        clampCam(); applyCam();
+      }
+      pinchD = d; return;
+    }
+    if (!last) return;
+    var u = unitsPerPx();
+    var dx = (e.clientX - last.x) * u, dy = (e.clientY - last.y) * u;
+    moved += Math.abs(dx) + Math.abs(dy);
+    C.x += dx; C.y += dy; last = {x:e.clientX, y:e.clientY};
+    clampCam(); applyCam();
+  });
+  function endPtr(e){
+    delete ptrs[e.pointerId];
+    if (!Object.keys(ptrs).length){ last = null; pinchD = 0; svg.classList.remove("dragging"); }
+    if (hint && moved > 30){ hint.remove(); hint = null; }
+  }
+  svg.addEventListener("pointerup", endPtr);
+  svg.addEventListener("pointercancel", endPtr);
+  function dist(a, b){ return Math.hypot(a.x - b.x, a.y - b.y); }
+  svg.addEventListener("wheel", function(e){
+    e.preventDefault();
+    zoomBy(e.deltaY < 0 ? 1.14 : 0.88);
+  }, {passive:false});
+  var hint = $("stageHint");
+
+  /* ── 핀 렌더 ─────────────────────────── */
+  var SVGNS = "http://www.w3.org/2000/svg";
+  PLACES.forEach(function(p){
+    var g = document.createElementNS(SVGNS, "g");
+    g.setAttribute("class", "pin");
+    g.setAttribute("data-id", p.id);
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("role", "button");
+    g.setAttribute("aria-label", p.name);
+    var w = Math.max(96, p.name.length * 17 + 26);
+    g.innerHTML =
+      '<circle class="ring" cx="0" cy="-46" r="24"></circle>' +
+      '<path class="tail" d="M0 0 L-12 -24 L12 -24 Z"></path>' +
+      '<circle class="head" cx="0" cy="-46" r="24"></circle>' +
+      '<use class="ico" href="#' + p.icon + '" x="-13" y="-59" width="26" height="26"></use>' +
+      '<rect class="lbl" x="' + (-w / 2) + '" y="6" width="' + w + '" height="28" rx="14"></rect>' +
+      '<text class="txt" x="0" y="26">' + p.name + '</text>';
+    g.addEventListener("click", function(){ if (moved < 12) onPin(p); });
+    g.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); onPin(p); } });
+    pinsG.appendChild(g);
+  });
+  function pinEl(id){ return pinsG.querySelector('[data-id="' + id + '"]'); }
+  function clearPins(){
+    Array.prototype.forEach.call(pinsG.children, function(g){ g.classList.remove("found", "target", "dim", "bump"); });
+  }
+  function markFound(id, center){
+    clearPins();
+    Array.prototype.forEach.call(pinsG.children, function(g){
+      if (g.getAttribute("data-id") !== id) g.classList.add("dim");
+    });
+    var el = pinEl(id);
+    el.classList.add("found", "bump");
+    setTimeout(function(){ el.classList.remove("bump"); }, 600);
+    if (center !== false){ var p = byId[id]; goTo(p.x, p.y - 30, Math.max(C.s, 1.5)); }
+  }
+  function markTarget(id){
+    clearPins();
+    var el = pinEl(id);
+    if (el) el.classList.add("target");
+  }
+
+  /* ── 음성 ────────────────────────────── */
+  function speak(text){
+    try {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR"; u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    } catch (err){ /* 음성 출력 불가 환경 */ }
+  }
+
+  /* ── 칭찬 애니메이션 ─────────────────── */
+  var praise = $("praise");
+  function cheer(big, small){
+    $("praiseBig").textContent = big;
+    $("praiseSticker").textContent = small || "칭찬 스티커 +1";
+    praise.hidden = false;
+    var bubble = praise.querySelector(".bubble");
+    Array.prototype.forEach.call(praise.querySelectorAll(".conf"), function(c){ c.remove(); });
+    if (!reduce){
+      var cols = ["var(--na)", "var(--ok)", "var(--pin)", "var(--accent)"];
+      for (var i = 0; i < 14; i++){
+        var c = document.createElement("span");
+        c.className = "conf";
+        c.style.background = cols[i % 4];
+        c.style.left = (8 + Math.random() * 84) + "%";
+        c.style.top = "-6px";
+        c.style.animationDelay = (Math.random() * 0.3) + "s";
+        bubble.appendChild(c);
+      }
+    }
+    speak(big);
+    clearTimeout(cheer._t);
+    cheer._t = setTimeout(function(){ praise.hidden = true; }, 1900);
+  }
+
+  /* ── 상태 / 전환 ─────────────────────── */
+  var state = {group:"ga", act:"2"};
+  var GROUPS = {
+    ga:{label:"가 그룹", who:"독립 수행", col:"var(--ga)"},
+    na:{label:"나 그룹", who:"시각·언어 촉구", col:"var(--na)"},
+    da:{label:"다 그룹", who:"신체·직접 촉구", col:"var(--da)"}
+  };
+  /* 자동 촉구 문구 */
+  var CUES = {
+    "ga2":["학생이 스스로 찾을 때까지 충분히 기다려 주세요.","장소 설명을 소리 내어 읽게 하세요.","“학교 옆에는 무엇이 있을까?” 라고 물어보세요."],
+    "ga3":["“텍스트로 할까, 음성으로 할까?” 선택권을 주세요.","검색이 끝나면 짝에게 설명하도록 안내하세요.","사진 카드를 함께 짚으며 장소를 확인하게 하세요."],
+    "na2":["같은 질문을 3회 반복해 주세요 — 장기기억 형성.","“누가 가장 먼저 도서관 찾아볼까?”","포기하려 하면 즉시 칭찬 스티커를 주세요."],
+    "na3":["글자 힌트 카드와 자판을 손가락으로 함께 짚어 주세요.","“한 글자씩 천천히 눌러 볼까?”","성공하면 바로 칭찬해 주세요 — 성공 경험 부여."],
+    "da2":["“지금은 지도 보는 시간이야.”","“하나, 둘, 셋 천천히 짚어보자.”","손을 잡고 핀까지 이동한 뒤 손을 떼 주세요."],
+    "da3":["“울산○○도서관” 이라고 또박또박 말하게 해 주세요.","버튼을 급히 누르지 않도록 1초 기다립니다.","검색 결과의 핀을 직접 터치하도록 손을 잡아 주세요."]
+  };
+  var cueIdx = 0, cueTimer = null;
+  function cueCycle(){
+    var list = CUES[state.group + state.act];
+    $("cueSay").textContent = list[cueIdx % list.length];
+    cueIdx++;
+  }
+  function setCue(text){
+    clearInterval(cueTimer);
+    $("cueSay").textContent = text;
+    cueTimer = setInterval(cueCycle, 7000);
+  }
+
+  function render(){
+    var g = GROUPS[state.group];
+    document.documentElement.style.setProperty("--gcol", g.col);
+    $("rail").style.setProperty("--gcol", g.col);
+    $("cue").style.setProperty("--gcol", g.col);
+    $("cueWho").textContent = g.label + " · " + g.who;
+    $("cueNote").textContent = state.group === "na" || state.group === "da"
+      ? "좌석: 마찰이 잦은 학생은 교실 양끝 분리 배치"
+      : "평가: 가 독립 수행 · 나 시각/언어 촉구 · 다 신체 촉구";
+
+    ["ga", "na", "da"].forEach(function(k){
+      ["2", "3"].forEach(function(a){
+        $("p-" + k + "-" + a).hidden = !(k === state.group && a === state.act);
+      });
+    });
+    Array.prototype.forEach.call($("groupSeg").children, function(b){
+      b.setAttribute("aria-selected", b.dataset.group === state.group ? "true" : "false");
+    });
+    Array.prototype.forEach.call($("actSeg").children, function(b){
+      b.setAttribute("aria-selected", b.dataset.act === state.act ? "true" : "false");
+    });
+
+    clearPins();
+    cueIdx = 0; cueCycle();
+    clearInterval(cueTimer); cueTimer = setInterval(cueCycle, 7000);
+
+    if (state.group === "na" && state.act === "2"){ markTarget("school"); }
+    if (state.group === "da" && state.act === "2"){ paceReset(); markTarget("school"); }
+    if (state.group === "na" && state.act === "3"){ naRender(); }
+    if (state.group === "da" && state.act === "3"){ daReset(); }
+    if (state.group === "ga" && state.act === "3"){ $("gaTellCard").hidden = true; $("gaPhotoCard").hidden = true; }
+    goTo(500, 350, 1);
+  }
+  $("groupSeg").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    state.group = b.dataset.group; render();
+  });
+  $("actSeg").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    state.act = b.dataset.act; render();
+  });
+
+  /* ── 핀 클릭 라우팅 ──────────────────── */
+  function onPin(p){
+    if (state.group === "ga"){
+      if (state.act === "2"){
+        markFound(p.id);
+        $("gaName").textContent = p.name;
+        $("gaNear").textContent = "주변 건물: " + p.near.join(" · ");
+        $("gaRead").textContent = p.desc;
+        setCue("“" + p.name + "” 설명을 소리 내어 읽게 하세요.");
+      } else {
+        markFound(p.id);
+        showTell(p);
+      }
+      return;
+    }
+    if (state.group === "na" && state.act === "2"){
+      if (p.id === "school"){
+        naReps = Math.min(3, naReps + 1);
+        drawReps();
+        markFound("school");
+        cheer(naReps >= 3 ? "3번 모두 찾았어요!" : "학교를 찾았어요!", "반복 " + naReps + "/3");
+        setCue(naReps >= 3 ? "3회 반복 완료 — 다음 장소로 넘어가세요." : "다시 물어보세요: “우리 학교 위치가 어디 있지?”");
+      } else if (p.id === "library"){
+        markFound("library");
+        cheer("1등으로 찾았어요!", "가장 먼저 찾았어요");
+        $("naMissionTxt").textContent = "도서관을 찾았어요. 바로 칭찬해 주세요.";
+        setCue("즉시 칭찬해 주세요 — 성공 경험 부여.");
+      } else {
+        markFound(p.id, true);
+        setCue("“지금 찾는 곳은 학교예요. 다시 볼까?”");
+      }
+      return;
+    }
+    if (state.group === "da"){
+      if (state.act === "2"){
+        if (!paceDone){
+          setCue("“하나, 둘, 셋 천천히 짚어보자.”");
+          shakePace();
+          return;
+        }
+        markFound(p.id);
+        cheer(p.name + " 찾았어요!", "다 그룹 · 직접 터치 성공");
+        setCue("스스로 짚었습니다. 촉구를 한 단계 줄여 보세요.");
+      } else {
+        if (daFound && p.id === daFound){
+          markFound(p.id);
+          cheer("핀을 눌렀어요!", "음성 검색 + 직접 터치 완료");
+          $("daTouch").textContent = "완료! 교사에게 화면을 보여 주세요.";
+          setCue("정리 활동: 찾은 화면을 교사에게 보여 주도록 안내하세요.");
+        } else {
+          setCue("먼저 마이크 버튼을 눌러 말해 보게 하세요.");
+        }
+      }
+      return;
+    }
+    if (state.group === "na" && state.act === "3"){
+      markFound(p.id, true);
+    }
+  }
+
+  /* ── 가 그룹 ─────────────────────────── */
+  var gaOrder = 0;
+  $("gaCenter").addEventListener("click", function(){
+    var p = byId.school; markFound("school"); goTo(p.x, p.y - 30, 1.7);
+    $("gaName").textContent = p.name;
+    $("gaNear").textContent = "주변 건물: " + p.near.join(" · ");
+    $("gaRead").textContent = p.desc;
+  });
+  $("gaNext").addEventListener("click", function(){
+    gaOrder = (gaOrder + 1) % PLACES.length;
+    onPin(PLACES[gaOrder]);
+  });
+  var gaVoice = false;
+  $("gaModeText").addEventListener("click", function(){
+    gaVoice = false; this.classList.add("on"); $("gaModeVoice").classList.remove("on");
+    $("gaInput").disabled = false; $("gaInput").placeholder = "예) 도서관";
+  });
+  $("gaModeVoice").addEventListener("click", function(){
+    gaVoice = true; this.classList.add("on"); $("gaModeText").classList.remove("on");
+    $("gaInput").placeholder = "말한 내용을 적어 주세요 (또는 검색 누르기)";
+    setCue("음성 검색을 선택했습니다. 또박또박 말하게 하세요.");
+  });
+  function findPlace(text){
+    var t = (text || "").replace(/\s/g, "");
+    if (!t) return null;
+    for (var i = 0; i < PLACES.length; i++){
+      var p = PLACES[i];
+      var keys = [p.name.replace(/\s/g, "")].concat(p.alias);
+      for (var j = 0; j < keys.length; j++){
+        var k = keys[j].replace(/\s/g, "");
+        if (k === t || k.indexOf(t) === 0 || t.indexOf(k) === 0) return p;
+      }
+    }
+    return null;
+  }
+  function showPhoto(p){
+    $("gaPhotoCard").hidden = false;
+    $("gaPhotoIcon").innerHTML = '<use href="#' + p.icon + '"></use>';
+    $("gaPhotoName").textContent = p.name;
+    $("gaPhotoDesc").textContent = p.desc;
+  }
+  $("gaInput").addEventListener("input", function(){
+    var p = findPlace(this.value);
+    if (p) showPhoto(p); else $("gaPhotoCard").hidden = true;
+  });
+  $("gaInput").addEventListener("keydown", function(e){ if (e.key === "Enter") doGaSearch(); });
+  $("gaSearch").addEventListener("click", doGaSearch);
+  function doGaSearch(){
+    var p = findPlace($("gaInput").value);
+    if (!p){
+      setCue("찾는 곳이 없어요. 학교 · 집 · 도서관 · 정류장 · 마트 · 공원 중에서 골라 보세요.");
+      return;
+    }
+    showPhoto(p);
+    markFound(p.id);
+    showTell(p);
+    cheer(p.name + " 찾았어요!", "가 그룹 · 독립 수행");
+  }
+  function dirWord(p){
+    var s = byId.school, dx = p.x - s.x, dy = p.y - s.y;
+    if (Math.abs(dx) < 60 && Math.abs(dy) < 60) return "바로 그 자리";
+    var v = dy > 60 ? "아래" : (dy < -60 ? "위" : "");
+    var h = dx > 60 ? "오른" : (dx < -60 ? "왼" : "");
+    return (v ? v + "쪽 " : "") + (h ? h + "쪽" : "쪽");
+  }
+  function showTell(p){
+    if (state.act !== "3" || state.group !== "ga") return;
+    $("gaTellCard").hidden = false;
+    $("gaTell").textContent = "“" + p.name + "은(는) 학교에서 " + dirWord(p) + "에 있어요. 지도에 빨간 핀이 보여요.”";
+    setCue("짝에게 설명하도록 기다려 주세요.");
+  }
+
+  /* ── 나 그룹 ─────────────────────────── */
+  var naReps = 0;
+  function drawReps(){
+    var reps = $("naReps").children;
+    for (var i = 0; i < reps.length; i++) reps[i].classList.toggle("on", i < naReps);
+    $("naRepTxt").textContent = naReps + " / 3회 반복";
+  }
+  $("naMissionHint").addEventListener("click", function(){
+    var p = byId.library;
+    markTarget("library");
+    goTo(p.x, p.y - 30, 1.6);
+    setCue("도서관 위치를 함께 짚어 주세요. 찾으면 바로 칭찬합니다.");
+  });
+
+  var NA_WORDS = [{w:"학교", id:"school"}, {w:"도서관", id:"library"}, {w:"공원", id:"park"}];
+  var KEYS = ["학","교","도","서","관","공","원","마","트","정","류","장","우","리","집"];
+  var naRound = 0, naTyped = "";
+  function naRender(){
+    var t = NA_WORDS[naRound];
+    naTyped = "";
+    $("naRound").textContent = naRound + 1;
+    $("naWordTitle").textContent = "낱말 카드: " + t.w;
+    var wc = $("naWord"); wc.innerHTML = "";
+    t.w.split("").forEach(function(ch){
+      var d = document.createElement("div");
+      d.className = "syl"; d.textContent = ch; wc.appendChild(d);
+    });
+    var kb = $("naKbd"); kb.innerHTML = "";
+    KEYS.forEach(function(ch){
+      var b = document.createElement("button");
+      b.className = "key"; b.type = "button"; b.textContent = ch;
+      b.addEventListener("click", function(){ naPress(ch, b); });
+      kb.appendChild(b);
+    });
+    markTarget(t.id);
+    naPaint();
+  }
+  function naPaint(){
+    var t = NA_WORDS[naRound];
+    var next = t.w[naTyped.length];
+    Array.prototype.forEach.call($("naWord").children, function(d, i){
+      d.classList.toggle("done", i < naTyped.length);
+      d.classList.toggle("next", i === naTyped.length);
+    });
+    Array.prototype.forEach.call($("naKbd").children, function(b){
+      b.classList.toggle("hint", b.textContent === next);
+    });
+    var steps = $("naSteps").children;
+    for (var i = 0; i < steps.length; i++) steps[i].classList.toggle("on", i < Math.min(3, naTyped.length + (naTyped.length === t.w.length ? 1 : 0)));
+    $("naStepTxt").textContent = naTyped.length === t.w.length
+      ? "완성! 지도에서 핀을 확인해요"
+      : "Step " + (naTyped.length + 1) + " · “" + next + "” 글자를 눌러요";
+  }
+  function naPress(ch, btn){
+    var t = NA_WORDS[naRound];
+    var want = t.w[naTyped.length];
+    if (ch !== want){
+      btn.classList.add("shake");
+      setTimeout(function(){ btn.classList.remove("shake"); }, 340);
+      setCue("“" + want + "” 글자를 함께 짚어 주세요. 틀려도 괜찮다고 말해 주세요.");
+      return;
+    }
+    naTyped += ch;
+    naPaint();
+    if (naTyped.length < t.w.length){
+      cheer("Step " + naTyped.length + " 성공!", "칭찬 스티커 +1");
+    } else {
+      markFound(t.id);
+      cheer(t.w + " 완성!", "낱말 " + (naRound + 1) + " 완료");
+      setCue("완성했습니다. 지도의 빨간 핀을 함께 확인하세요.");
+    }
+  }
+  $("naSkip").addEventListener("click", function(){
+    naRound = (naRound + 1) % NA_WORDS.length;
+    naRender();
+  });
+
+  /* ── 다 그룹 ─────────────────────────── */
+  var paceStep = 0, paceDone = false;
+  function paceReset(){
+    paceStep = 0; paceDone = false;
+    ["pace1", "pace2", "pace3"].forEach(function(id){ $(id).classList.remove("lit"); });
+    $("daPaceTxt").textContent = "버튼을 순서대로 눌러 주세요. 셋까지 세면 지도 핀이 커집니다.";
+  }
+  function shakePace(){
+    $("daPaceTxt").textContent = "먼저 하나, 둘, 셋을 세어 볼까요?";
+    var b = $("pace" + (paceStep + 1));
+    if (b){ b.classList.add("shake"); setTimeout(function(){ b.classList.remove("shake"); }, 340); }
+  }
+  ["pace1", "pace2", "pace3"].forEach(function(id, i){
+    $(id).addEventListener("click", function(){
+      if (i !== paceStep) return;
+      this.classList.add("lit");
+      paceStep++;
+      speak(["하나", "둘", "셋"][i]);
+      if (paceStep === 3){
+        paceDone = true;
+        $("daPaceTxt").textContent = "이제 지도에서 학교 핀을 손가락으로 짚어요.";
+        goTo(byId.school.x, byId.school.y - 30, 1.9);
+        setCue("지금 짚어 보세요. 필요하면 손을 잡고 함께 이동합니다.");
+      }
+    });
+  });
+
+  var redirect = $("redirect"), rdTimer = null;
+  function showRedirect(){
+    redirect.hidden = false;
+    speak("지금은 지도 보는 시간이야");
+    setCue("“지금은 지도 보는 시간이야” — 재지시 후 또래의 수행 장면을 보여 주세요.");
+    clearTimeout(rdTimer);
+    rdTimer = setTimeout(function(){ redirect.hidden = true; }, 2200);
+  }
+  $("daRedirectTest").addEventListener("click", showRedirect);
+  document.addEventListener("click", function(e){
+    if (state.group !== "da") return;
+    if (e.target.closest("button, input, a, .stage, .pin, .praise")) return;
+    showRedirect();
+  });
+
+  var DA_TARGETS = [{t:"울산○○도서관", id:"library"}, {t:"동네 공원", id:"park"}, {t:"우리 학교", id:"school"}];
+  var daIdx = 0, daFound = null, rec = null, recOK = false;
+  try {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR){ rec = new SR(); rec.lang = "ko-KR"; rec.interimResults = false; rec.maxAlternatives = 3; recOK = true; }
+  } catch (err){ recOK = false; }
+
+  function daReset(){
+    daFound = null;
+    $("daResultCard").hidden = true;
+    $("daTarget").textContent = "“" + DA_TARGETS[daIdx].t + "”이라고 말해요";
+    $("micLabel").textContent = "눌러서 말하기";
+    $("mic").classList.remove("listening");
+    $("mic").disabled = false;
+    $("micHint").textContent = recOK
+      ? "버튼을 누른 뒤 1초 동안은 입력이 잠깁니다. 급하게 누르지 않도록 도와줍니다."
+      : "이 기기에서는 마이크를 쓸 수 없어요. 학생이 말한 뒤 “말했어요” 버튼을 눌러 주세요.";
+    markTarget(DA_TARGETS[daIdx].id);
+  }
+  $("daNextWord").addEventListener("click", function(){
+    daIdx = (daIdx + 1) % DA_TARGETS.length;
+    daReset();
+  });
+
+  function daSuccess(heard){
+    var t = DA_TARGETS[daIdx];
+    daFound = t.id;
+    $("daResultCard").hidden = false;
+    $("daResult").textContent = "“" + (heard || t.t) + "” 검색 완료";
+    $("daTouch").textContent = "이제 지도에서 빨간 핀을 직접 터치해요";
+    markFound(t.id);
+    setCue("검색 결과의 핀을 직접 터치하도록 시각적·신체적 촉구를 제공하세요.");
+  }
+
+  $("mic").addEventListener("click", function(){
+    var btn = this;
+    btn.disabled = true;
+    $("micLabel").textContent = "잠깐 기다려요…";
+    var lock = $("micLock");
+    lock.classList.remove("run"); void lock.offsetWidth; lock.classList.add("run");
+    setTimeout(function(){
+      btn.disabled = false;
+      if (!recOK){
+        $("micLabel").textContent = "지금 말해요";
+        btn.classList.add("listening");
+        setCue("학생이 말하면 “말했어요” 버튼을 눌러 주세요.");
+        return;
+      }
+      $("micLabel").textContent = "듣는 중…";
+      btn.classList.add("listening");
+      try {
+        rec.onresult = function(ev){
+          var heard = ev.results[0][0].transcript;
+          var p = findPlace(heard);
+          btn.classList.remove("listening");
+          $("micLabel").textContent = "눌러서 말하기";
+          if (p && p.id === DA_TARGETS[daIdx].id){
+            daSuccess(heard);
+            cheer("잘 말했어요!", "음성 검색 성공");
+          } else {
+            $("daResultCard").hidden = false;
+            $("daResult").textContent = "“" + heard + "” 로 들렸어요";
+            $("daTouch").textContent = "다시 한 번 또박또박 말해 볼까요?";
+            setCue("오인식이 있었습니다. 천천히 다시 말하게 하거나 “말했어요” 버튼으로 진행하세요.");
+          }
+        };
+        rec.onerror = function(){
+          btn.classList.remove("listening");
+          $("micLabel").textContent = "눌러서 말하기";
+          $("micHint").textContent = "마이크를 쓸 수 없어요. “말했어요” 버튼으로 진행해 주세요.";
+        };
+        rec.onend = function(){
+          btn.classList.remove("listening");
+          if ($("micLabel").textContent === "듣는 중…") $("micLabel").textContent = "눌러서 말하기";
+        };
+        rec.start();
+      } catch (err){
+        btn.classList.remove("listening");
+        $("micLabel").textContent = "눌러서 말하기";
+        $("micHint").textContent = "마이크를 쓸 수 없어요. “말했어요” 버튼으로 진행해 주세요.";
+      }
+    }, 1000);
+  });
+  $("micSim").addEventListener("click", function(){
+    try { if (rec) rec.abort(); } catch (err){ /* noop */ }
+    $("mic").classList.remove("listening");
+    $("micLabel").textContent = "눌러서 말하기";
+    daSuccess(DA_TARGETS[daIdx].t);
+    cheer("잘 말했어요!", "음성 검색 성공");
+  });
+
+  /* ── 지도 버튼 ───────────────────────── */
+  $("zin").addEventListener("click", function(){ zoomBy(1.35); });
+  $("zout").addEventListener("click", function(){ zoomBy(0.74); });
+  $("reset").addEventListener("click", function(){
+    var p = byId.school; goTo(p.x, p.y - 20, 1.4);
+    setCue("위치 중심 버튼을 눌렀습니다. 학교 주변을 함께 살펴보세요.");
+  });
+
+  applyCam();
+  drawReps();
+  render();
+})();
+</script>
+</body>
+</html>
